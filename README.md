@@ -9,7 +9,6 @@ Solo necesitas **Git** y **Docker Desktop** (abierto). No hace falta instalar No
 ```powershell
 git clone https://github.com/yorblim/TP2-Grupo-Gestor-Huaskar.git
 cd TP2-Grupo-Gestor-Huaskar
-git checkout mejoras/roles-inventario-caja-reportes   # hasta que se fusione a main
 powershell -ExecutionPolicy Bypass -File scripts/setup.ps1     # Windows
 # sh scripts/setup.sh                                          # Linux / macOS
 ```
