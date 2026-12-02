@@ -13,7 +13,15 @@ powershell -ExecutionPolicy Bypass -File scripts/setup.ps1     # Windows
 # sh scripts/setup.sh                                          # Linux / macOS
 ```
 
-El script crea `.env` con claves aleatorias, levanta PostgreSQL, API y web, crea el administrador y muestra la dirección y la clave generada. Después abre http://localhost.
+El script crea `.env` con claves aleatorias, levanta PostgreSQL, API y web y crea **tres cuentas de demostración**. Después abre http://localhost e ingresa con cualquiera:
+
+| Rol | Correo | Contraseña |
+|---|---|---|
+| Administrador | `admin@huaskar.com` | `Admin-Huaskar-2026` |
+| Cajero | `cajero@huaskar.com` | `Cajero-Huaskar-2026` |
+| Almacén | `almacen@huaskar.com` | `Almacen-Huaskar-2026` |
+
+> **Solo demostración.** Estas contraseñas son públicas (están en este repositorio). Antes de usar el sistema con datos reales, cámbialas o elimínalas desde **Usuarios**, o instala con `scripts/setup.ps1 -SinCuentasDemo` (crea un único administrador con clave aleatoria) o con `-AdminEmail`/`-AdminPassword` para definir el tuyo. En Linux/macOS: `sh scripts/setup.sh --sin-demo`. Las cuentas de demostración también se pueden crear a mano con `DEMO_USERS=1 npm run seed:demo` (o `docker compose exec -e DEMO_USERS=1 backend node prisma/seed-demo-users.cjs`).
 
 Para apagarlo: `docker compose down` (los datos se conservan). Para borrarlo todo, incluidos los datos: `docker compose down -v`.
 

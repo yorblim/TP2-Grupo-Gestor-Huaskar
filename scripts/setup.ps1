@@ -1,11 +1,14 @@
 ﻿<#
   Instalación en un comando (Windows). Requiere Docker Desktop abierto.
   Uso:   powershell -ExecutionPolicy Bypass -File scripts/setup.ps1
-  Opcional: -AdminEmail correo@tienda.pe -AdminPassword "clave-de-12+-caracteres"
+  Por defecto crea 3 cuentas de DEMOSTRACIÓN (administrador, cajero y almacén) con contraseñas públicas.
+  Opcional: -AdminEmail correo@tienda.pe -AdminPassword "clave-de-12+-caracteres"  (crea además ese administrador)
+  Opcional: -SinCuentasDemo  (no crea las cuentas de demostración; crea solo un administrador con clave aleatoria)
 #>
 param(
-  [string]$AdminEmail = "admin@minimarket.local",
-  [string]$AdminPassword = ""
+  [string]$AdminEmail = "",
+  [string]$AdminPassword = "",
+  [switch]$SinCuentasDemo
 )
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..")
@@ -44,12 +47,29 @@ for ($i = 0; $i -lt 60; $i++) {
 }
 if (-not $ok) { docker compose logs backend --tail 30; throw "El backend no respondió a tiempo." }
 
+if (-not $SinCuentasDemo) {
+  docker compose exec -T -e DEMO_USERS=1 backend node prisma/seed-demo-users.cjs
+}
+
 $generated = $false
-if ($AdminPassword.Length -lt 12) { $AdminPassword = (New-Secret 8) + "Aa1"; $generated = $true }
-docker compose exec -T -e "SEED_ADMIN_EMAIL=$AdminEmail" -e "SEED_ADMIN_NAME=Administrador" -e "SEED_ADMIN_PASSWORD=$AdminPassword" backend node prisma/seed.cjs
+if ($SinCuentasDemo -or $AdminEmail -ne "") {
+  if ($AdminEmail -eq "") { $AdminEmail = "admin@minimarket.local" }
+  if ($AdminPassword.Length -lt 12) { $AdminPassword = (New-Secret 8) + "Aa1"; $generated = $true }
+  docker compose exec -T -e "SEED_ADMIN_EMAIL=$AdminEmail" -e "SEED_ADMIN_NAME=Administrador" -e "SEED_ADMIN_PASSWORD=$AdminPassword" backend node prisma/seed.cjs
+}
 
 Write-Host ""
 Write-Host "Listo. Abre http://localhost"
-Write-Host "Administrador: $AdminEmail"
-if ($generated) { Write-Host "Clave generada: $AdminPassword   (guárdala; no se vuelve a mostrar)" }
+if (-not $SinCuentasDemo) {
+  Write-Host ""
+  Write-Host "Cuentas de DEMOSTRACIÓN (contraseñas públicas; cámbialas o elimínalas antes de usar datos reales):"
+  Write-Host "  Administrador: admin@huaskar.com    Admin-Huaskar-2026"
+  Write-Host "  Cajero:        cajero@huaskar.com   Cajero-Huaskar-2026"
+  Write-Host "  Almacén:       almacen@huaskar.com  Almacen-Huaskar-2026"
+}
+if ($SinCuentasDemo -or $AdminEmail -ne "") {
+  Write-Host ""
+  Write-Host "Administrador propio: $AdminEmail"
+  if ($generated) { Write-Host "Clave generada: $AdminPassword   (guárdala; no se vuelve a mostrar)" }
+}
 Write-Host "API: http://localhost:3000/api/docs"
