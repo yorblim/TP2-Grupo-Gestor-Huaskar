@@ -2,9 +2,27 @@
 
 Sistema de minimarket con Express 5, TypeScript, Prisma 6, PostgreSQL 16, React 19, Tailwind 4, React Router y TanStack Query. Se conservó el stack instalado (Vite 8 en el repositorio actual).
 
+## Inicio rápido (cualquier PC con Docker)
+
+Solo necesitas **Git** y **Docker Desktop** (abierto). No hace falta instalar Node ni PostgreSQL.
+
+```powershell
+git clone https://github.com/yorblim/TP2-Grupo-Gestor-Huaskar.git
+cd TP2-Grupo-Gestor-Huaskar
+git checkout mejoras/roles-inventario-caja-reportes   # hasta que se fusione a main
+powershell -ExecutionPolicy Bypass -File scripts/setup.ps1     # Windows
+# sh scripts/setup.sh                                          # Linux / macOS
+```
+
+El script crea `.env` con claves aleatorias, levanta PostgreSQL, API y web, crea el administrador y muestra la dirección y la clave generada. Después abre http://localhost.
+
+Para apagarlo: `docker compose down` (los datos se conservan). Para borrarlo todo, incluidos los datos: `docker compose down -v`.
+
+Si algún puerto está ocupado (80, 3000), cierra la aplicación que lo usa. El puerto local de PostgreSQL se cambia con `POSTGRES_HOST_PORT` en `.env`.
+
 ## Ejecución local
 
-Requiere Docker Desktop o Node compatible con Vite (20.19+ / 22.12+). Copia `.env.example` a `.env` y configura una clave JWT propia. No publiques `.env` ni respaldos.
+Requiere Docker Desktop o Node compatible con Vite (20.19+ / 22.12+). Copia `.env.example` a `.env` y configura `JWT_SECRET` (en producción, al menos 32 caracteres y no el valor de ejemplo) y `POSTGRES_PASSWORD`; `docker compose` no inicia sin ellos. Genera un secreto con `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`. No publiques `.env` ni respaldos. PostgreSQL solo se publica en `127.0.0.1:55432` (este equipo, no la red; cambia el puerto con `POSTGRES_HOST_PORT`).
 
 ```powershell
 docker compose up -d --build
@@ -20,6 +38,12 @@ Configura `SEED_ADMIN_EMAIL`, `SEED_ADMIN_NAME` y `SEED_ADMIN_PASSWORD` en tu en
 
 ```powershell
 npm run seed
+```
+
+Con Docker, ejecútalo dentro del contenedor del backend (el script es JavaScript puro y no requiere ts-node):
+
+```powershell
+docker compose exec -e SEED_ADMIN_EMAIL=admin@tienda.pe -e SEED_ADMIN_NAME="Administrador" -e SEED_ADMIN_PASSWORD="una-clave-de-12+-caracteres" backend node prisma/seed.cjs
 ```
 
 Este comando crea exclusivamente el administrador inicial si no existe. No elimina registros, no reemplaza contraseñas y no carga estadísticas ni ventas ficticias. Los usuarios existentes se conservan. El administrador puede crear cajeros y almaceneros desde Usuarios.
@@ -54,7 +78,7 @@ Configura BUSINESS_NAME, BUSINESS_ADDRESS, BUSINESS_RUC y BUSINESS_PHONE con inf
 
 ## Pruebas
 
-Usa una base exclusiva cuyo nombre sea `gestor_huaskar_test` o comience con `gestor_huaskar_test_`, y configura `TEST_DATABASE_URL`. Las pruebas rechazan otras bases. No utilizan force-reset ni migrate reset; solo eliminan sus propias filas de prueba.
+Usa una base exclusiva cuyo nombre sea `gestor_huaskar_test` o comience con `gestor_huaskar_test_`, y configura `TEST_DATABASE_URL` (usa `127.0.0.1` y no `localhost`, porque PostgreSQL se publica solo en IPv4 del equipo). Las pruebas rechazan otras bases. No utilizan force-reset ni migrate reset; solo eliminan sus propias filas de prueba.
 
 ```powershell
 npm run test:unit
